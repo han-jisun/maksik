@@ -1,8 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { uploadRecipeImage } from "./storage";
 
-const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
 const MAX_IMAGES = 24;
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -208,13 +205,13 @@ async function downloadImageToLocal(imageUrl: string): Promise<string | null> {
       .trim()
       .toLowerCase();
     const ext = MIME_TO_EXT[rawMime] ?? "jpg";
+    const mime = rawMime in MIME_TO_EXT
+      ? (rawMime === "image/jpg" ? "image/jpeg" : rawMime)
+      : "image/jpeg";
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.length === 0 || buffer.length > 15 * 1024 * 1024) return null;
 
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    const filename = `${randomUUID()}.${ext}`;
-    await fs.writeFile(path.join(UPLOAD_DIR, filename), buffer);
-    return `/api/uploads/${filename}`;
+    return await uploadRecipeImage(buffer, mime, ext);
   } catch {
     return null;
   }
@@ -222,7 +219,7 @@ async function downloadImageToLocal(imageUrl: string): Promise<string | null> {
 
 /**
  * 네이버 블로그 공개 글을 읽어 본문 텍스트와 이미지를 순서대로 추출하고,
- * 이미지는 서버 로컬(data/uploads)에 저장합니다.
+ * 이미지는 Supabase Storage에 저장합니다.
  */
 export async function fetchAndParseNaverPost(
   rawUrl: string,
