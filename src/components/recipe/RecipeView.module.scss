@@ -8,7 +8,7 @@
   align-items: center;
   height: 44px;
   margin-top: -40px;
-  margin-bottom: $space-2;
+  margin-bottom: $space-1;
   pointer-events: none;
 }
 
@@ -38,7 +38,7 @@
 
 // ---------- 전체 보기 ----------
 .section {
-  margin-top: $space-12;
+  margin-top: $space-8;
 }
 
 .eyebrow {
@@ -48,5 +48,5 @@
 
 .heading {
   @include section-heading;
-  margin-bottom: $space-5;
+  margin-bottom: $space-3;
 }
