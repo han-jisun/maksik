@@ -23,6 +23,7 @@ export default function AdminLoginPage() {
       });
       if (response.ok) {
         router.replace("/admin");
+        router.refresh();
         return;
       }
       const data = await response.json().catch(() => null);

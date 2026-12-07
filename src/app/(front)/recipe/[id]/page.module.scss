@@ -199,3 +199,30 @@
   font-weight: 700;
   text-align: right;
 }
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-top: $space-6;
+  padding-top: $space-4;
+  border-top: 1px solid $color-border;
+}
+
+.tag {
+  padding: 5px 12px;
+  border: 1px solid $color-border;
+  border-radius: $radius-full;
+  background: $color-surface;
+  color: $color-text-sub;
+  font-family: $font-family-title;
+  font-size: $font-size-xs;
+  font-weight: 700;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+
+  &:hover {
+    border-color: $color-primary;
+    background: $color-primary-soft;
+    color: $color-primary-dark;
+  }
+}

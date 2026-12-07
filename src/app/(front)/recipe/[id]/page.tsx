@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import HomeLink from "@/components/common/HomeLink";
@@ -19,6 +20,7 @@ import styles from "./page.module.scss";
 type Props = { params: Promise<{ id: string }> };
 
 function buildRecipeKeywords(recipe: Recipe): string[] {
+  const customTags = recipe.tags ?? [];
   const categoryIds = getRecipeCategories(recipe);
   const categoryKeywords = categoryIds.flatMap(
     (catId) => CATEGORIES.find((c) => c.id === catId)?.keywords ?? [],
@@ -30,6 +32,7 @@ function buildRecipeKeywords(recipe: Recipe): string[] {
 
   return Array.from(
     new Set([
+      ...customTags,
       recipe.title,
       `${recipe.title} 레시피`,
       `${recipe.title} 만들기`,
@@ -47,8 +50,12 @@ function buildRecipeDescription(recipe: Recipe): string {
     .map((i) => i.name)
     .filter(Boolean)
     .join(", ");
+  const tagText =
+    recipe.tags && recipe.tags.length > 0
+      ? ` ${recipe.tags.slice(0, 4).map((t) => `#${t}`).join(" ")}`
+      : "";
   const ingText = mainIngredients ? ` 주재료(${mainIngredients})로` : "";
-  return `${recipe.title} 만드는 법.${ingText} ${formatCookTime(recipe.cookTimeMinutes)} 만에 쉽게 따라 하는 ${labels} 레시피입니다.`;
+  return `${recipe.title} 만드는 법.${ingText} ${formatCookTime(recipe.cookTimeMinutes)} 만에 쉽게 따라 하는 ${labels} 레시피입니다.${tagText}`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -73,6 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: absoluteUrl(canonical),
       publishedTime: recipe.createdAt,
       modifiedTime: recipe.updatedAt,
+      tags: recipe.tags && recipe.tags.length > 0 ? recipe.tags : undefined,
       images,
     },
     twitter: {
@@ -130,6 +138,7 @@ function buildJsonLd(recipe: Recipe) {
         publisher: { "@type": "Organization", name: SITE_NAME },
         datePublished: recipe.createdAt,
         dateModified: recipe.updatedAt,
+        cookTime: `PT${recipe.cookTimeMinutes}M`,
         totalTime: `PT${recipe.cookTimeMinutes}M`,
         recipeYield: `${recipe.servings}인분`,
         recipeCategory: getRecipeCategories(recipe)
@@ -142,6 +151,7 @@ function buildJsonLd(recipe: Recipe) {
         recipeInstructions: recipe.steps.map((step) => ({
           "@type": "HowToStep",
           position: step.stepNumber,
+          name: `${step.stepNumber}단계`,
           text: step.description || `${step.stepNumber}단계`,
           image: step.imageUrl ? absoluteUrl(step.imageUrl) : undefined,
           url: absoluteUrl(`/recipe/${recipe.id}#step-${step.stepNumber}`),
@@ -260,6 +270,20 @@ async function RecipeContent({ params }: Props) {
           </section>
         }
       />
+
+      {recipe.tags && recipe.tags.length > 0 ? (
+        <nav className={styles.tags} aria-label="관련 해시태그">
+          {recipe.tags.map((tag) => (
+            <Link
+              key={tag}
+              href={`/search?q=${encodeURIComponent(tag)}`}
+              className={styles.tag}
+            >
+              #{tag}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       <AdSection products={recipe.coupangProducts} />
     </article>

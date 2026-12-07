@@ -12,6 +12,7 @@ export interface ImportedRecipeDraft {
   title: string;
   description: string;
   categories: CategoryId[];
+  tags: string[];
   thumbnailUrl: string;
   cookTimeMinutes: number;
   difficulty: Difficulty;
@@ -66,6 +67,7 @@ function buildFallbackDraft(
       title: post.title || "새 레시피",
       description: leadingTexts.slice(0, 2).join(" ").slice(0, 200),
       categories: ["simple"],
+      tags: [],
       thumbnailUrl: "",
       cookTimeMinutes: 15,
       difficulty: "쉬움",
@@ -85,6 +87,7 @@ function buildFallbackDraft(
     title: post.title || "새 레시피",
     description: allText[0]?.slice(0, 200) ?? "",
     categories: ["simple"],
+    tags: [],
     thumbnailUrl: "",
     cookTimeMinutes: 15,
     difficulty: "쉬움",
@@ -123,6 +126,7 @@ interface AiJsonResponse {
   title?: unknown;
   description?: unknown;
   categories?: unknown;
+  tags?: unknown;
   thumbnailIndex?: unknown;
   cookTimeMinutes?: unknown;
   difficulty?: unknown;
@@ -177,6 +181,7 @@ export async function structureRecipeWithGemini(
     '  "title": "깔끔한 요리 제목 (블로그 잡담/해시태그 제거, 40자 이내)",',
     '  "description": "요리 한 줄 소개 (1~2문장, 자연스러운 한국어)",',
     '  "categories": ["simple" | "special" | "seasonal" | "diet" 중 해당하는 것 1개 이상],',
+    '  "tags": ["구글·네이버 검색에 잘 걸리는 한국어 해시태그 5~8개 (# 기호 제외, 예: 다이어트요리, 간편한요리, 자취요리, 10분요리, 한그릇요리, 주요재료/메뉴명)"],',
     '  "thumbnailIndex": 대표 완성 요리 사진의 이미지 번호(0 이상 정수, 이미지가 없으면 null),',
     '  "cookTimeMinutes": 예상 조리 시간(분, 정수),',
     '  "difficulty": "쉬움" | "보통" | "어려움",',
@@ -249,6 +254,17 @@ export async function structureRecipeWithGemini(
 
     const categories = Array.isArray(parsed.categories)
       ? Array.from(new Set(parsed.categories.filter(isCategoryId)))
+      : [];
+
+    const tags = Array.isArray(parsed.tags)
+      ? Array.from(
+          new Set(
+            parsed.tags
+              .filter((t): t is string => typeof t === "string")
+              .map((t) => t.replace(/^#+/, "").trim().slice(0, 30))
+              .filter(Boolean),
+          ),
+        ).slice(0, 12)
       : [];
 
     const ingredients: Ingredient[] = Array.isArray(parsed.ingredients)
@@ -335,6 +351,7 @@ export async function structureRecipeWithGemini(
           ? parsed.description.trim().slice(0, 500)
           : "",
       categories: categories.length > 0 ? categories : ["simple"],
+      tags,
       thumbnailUrl: "",
       cookTimeMinutes: cookTime,
       difficulty,

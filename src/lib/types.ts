@@ -31,6 +31,8 @@ export interface Recipe {
   category: CategoryId;
   /** 다중 선택 카테고리 목록 */
   categories?: CategoryId[];
+  /** 검색·SEO용 해시태그 목록 (# 제외 저장) */
+  tags?: string[];
   thumbnailUrl: string;
   cookTimeMinutes: number;
   difficulty: Difficulty;

@@ -23,6 +23,7 @@ interface RecipeRow {
   description: string;
   category: CategoryId;
   categories: CategoryId[] | null;
+  tags?: string[] | null;
   thumbnail_url: string;
   cook_time_minutes: number;
   difficulty: Difficulty;
@@ -49,6 +50,7 @@ function toRecipe(row: RecipeRow): Recipe {
     description: row.description ?? "",
     category: row.category,
     categories,
+    tags: Array.isArray(row.tags) ? row.tags : [],
     thumbnailUrl: row.thumbnail_url ?? "",
     cookTimeMinutes: row.cook_time_minutes,
     difficulty: row.difficulty,
@@ -70,6 +72,7 @@ function toRowPatch(patch: Partial<RecipeInput>): Record<string, unknown> {
   if (patch.description !== undefined) row.description = patch.description;
   if (patch.category !== undefined) row.category = patch.category;
   if (patch.categories !== undefined) row.categories = patch.categories;
+  if (patch.tags !== undefined) row.tags = patch.tags;
   if (patch.thumbnailUrl !== undefined) row.thumbnail_url = patch.thumbnailUrl;
   if (patch.cookTimeMinutes !== undefined) {
     row.cook_time_minutes = patch.cookTimeMinutes;
@@ -183,13 +186,17 @@ export async function getPublishedRecipe(id: string): Promise<Recipe | null> {
   return data ? toRecipe(data as RecipeRow) : null;
 }
 
-/** 제목 · 설명 · 재료명 기준 검색 */
+/** 제목 · 설명 · 재료명 · 해시태그 기준 검색 */
 export async function searchRecipes(
   query: string,
   category?: CategoryId,
 ): Promise<Recipe[]> {
   const recipes = await getPublishedRecipes();
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .map((term) => term.replace(/^#+/, ""))
+    .filter(Boolean);
 
   return recipes.filter((recipe) => {
     if (category && !getRecipeCategories(recipe).includes(category)) {
@@ -200,6 +207,7 @@ export async function searchRecipes(
     const haystack = [
       recipe.title,
       recipe.description,
+      ...(recipe.tags ?? []),
       ...recipe.ingredients.map((i) => i.name),
     ]
       .join(" ")
@@ -221,22 +229,42 @@ export async function getRecipeForAdmin(id: string): Promise<Recipe | null> {
   return data ? toRecipe(data as RecipeRow) : null;
 }
 
+function isMissingTagsColumnError(message: string): boolean {
+  return /['"]?tags['"]?/i.test(message) && /(schema cache|does not exist|column)/i.test(message);
+}
+
 export async function createRecipe(input: RecipeInput): Promise<Recipe> {
   const now = new Date().toISOString();
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = randomUUID().slice(0, 8);
-    const { data, error } = await getSupabase()
+    const row = {
+      id,
+      ...toRowPatch(input),
+      categories: input.categories ?? [input.category],
+      created_at: now,
+      updated_at: now,
+    };
+    let { data, error } = await getSupabase()
       .from(TABLE)
-      .insert({
-        id,
-        ...toRowPatch(input),
-        categories: input.categories ?? [input.category],
-        created_at: now,
-        updated_at: now,
-      })
+      .insert(row)
       .select("*")
       .single();
+
+    if (error && isMissingTagsColumnError(error.message)) {
+      if (input.tags && input.tags.length > 0) {
+        throw new Error(
+          "해시태그 저장을 위해 Supabase recipes 테이블에 tags 컬럼을 먼저 추가해 주세요. (ALTER TABLE public.recipes ADD COLUMN IF NOT EXISTS tags text[] NOT NULL DEFAULT '{}';)",
+        );
+      }
+      const { tags: _ignored, ...rowWithoutTags } = row as Record<string, unknown>;
+      void _ignored;
+      ({ data, error } = await getSupabase()
+        .from(TABLE)
+        .insert(rowWithoutTags)
+        .select("*")
+        .single());
+    }
 
     if (!error) return toRecipe(data as RecipeRow);
     if (error.code !== "23505") {
@@ -251,15 +279,32 @@ export async function updateRecipe(
   id: string,
   patch: Partial<RecipeInput>,
 ): Promise<Recipe | null> {
-  const { data, error } = await getSupabase()
+  const row = {
+    ...toRowPatch(patch),
+    updated_at: new Date().toISOString(),
+  };
+  let { data, error } = await getSupabase()
     .from(TABLE)
-    .update({
-      ...toRowPatch(patch),
-      updated_at: new Date().toISOString(),
-    })
+    .update(row)
     .eq("id", id)
     .select("*")
     .maybeSingle();
+
+  if (error && isMissingTagsColumnError(error.message)) {
+    if (patch.tags && patch.tags.length > 0) {
+      throw new Error(
+        "해시태그 저장을 위해 Supabase recipes 테이블에 tags 컬럼을 먼저 추가해 주세요. (ALTER TABLE public.recipes ADD COLUMN IF NOT EXISTS tags text[] NOT NULL DEFAULT '{}';)",
+      );
+    }
+    const { tags: _ignored, ...rowWithoutTags } = row as Record<string, unknown>;
+    void _ignored;
+    ({ data, error } = await getSupabase()
+      .from(TABLE)
+      .update(rowWithoutTags)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle());
+  }
 
   if (error) throw new Error(`레시피 수정 실패: ${error.message}`);
   return data ? toRecipe(data as RecipeRow) : null;

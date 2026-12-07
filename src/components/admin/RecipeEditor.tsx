@@ -16,6 +16,17 @@ const ADMIN_CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: "diet", label: "식단한끼" },
 ];
 
+const SUGGESTED_TAGS = [
+  "다이어트요리",
+  "간편한요리",
+  "자취요리",
+  "10분요리",
+  "한그릇요리",
+  "저칼로리",
+  "고단백",
+  "집밥",
+];
+
 interface IngredientDraft {
   key: string;
   name: string;
@@ -34,6 +45,7 @@ interface Draft {
   title: string;
   description: string;
   categories: CategoryId[];
+  tags: string[];
   thumbnailUrl: string;
   cookTimeMinutes: string;
   difficulty: Difficulty;
@@ -73,6 +85,7 @@ function emptyDraft(): Draft {
     title: "",
     description: "",
     categories: ["simple"],
+    tags: [],
     thumbnailUrl: "",
     cookTimeMinutes: "15",
     difficulty: "쉬움",
@@ -90,6 +103,7 @@ function toDraft(recipe: Recipe): Draft {
     title: recipe.title,
     description: recipe.description,
     categories: getRecipeCategories(recipe),
+    tags: recipe.tags ?? [],
     thumbnailUrl: recipe.thumbnailUrl,
     cookTimeMinutes: String(recipe.cookTimeMinutes),
     difficulty: recipe.difficulty,
@@ -131,6 +145,7 @@ export default function RecipeEditor({ id }: { id: string | null }) {
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState("");
   const [importError, setImportError] = useState("");
+  const [tagInput, setTagInput] = useState("");
 
   function resetNewForm() {
     setDraft(emptyDraft());
@@ -139,6 +154,7 @@ export default function RecipeEditor({ id }: { id: string | null }) {
     setBlogUrl("");
     setImportMessage("");
     setImportError("");
+    setTagInput("");
   }
 
   // 새 글 작성 화면에서 헤더의 '작성' 등을 다시 눌렀을 때도 입력값을 모두 초기화합니다.
@@ -208,6 +224,53 @@ export default function RecipeEditor({ id }: { id: string | null }) {
     });
   }
 
+  function addTagsFromText(raw: string) {
+    const tokens = raw
+      .split(/[\s,#]+/)
+      .map((t) => t.replace(/^#+/, "").trim().slice(0, 30))
+      .filter(Boolean);
+    if (tokens.length === 0) return;
+
+    setDraft((current) => {
+      if (!current) return current;
+      const existingLower = new Set(current.tags.map((t) => t.toLowerCase()));
+      const next = [...current.tags];
+      for (const token of tokens) {
+        if (next.length >= 20) break;
+        const lower = token.toLowerCase();
+        if (existingLower.has(lower)) continue;
+        existingLower.add(lower);
+        next.push(token);
+      }
+      return { ...current, tags: next };
+    });
+  }
+
+  function removeTag(target: string) {
+    setDraft((current) =>
+      current
+        ? { ...current, tags: current.tags.filter((t) => t !== target) }
+        : current,
+    );
+  }
+
+  function toggleSuggestedTag(tag: string) {
+    setDraft((current) => {
+      if (!current) return current;
+      const exists = current.tags.some(
+        (t) => t.toLowerCase() === tag.toLowerCase(),
+      );
+      if (exists) {
+        return {
+          ...current,
+          tags: current.tags.filter((t) => t.toLowerCase() !== tag.toLowerCase()),
+        };
+      }
+      if (current.tags.length >= 20) return current;
+      return { ...current, tags: [...current.tags, tag] };
+    });
+  }
+
   function updateRow<K extends "ingredients" | "coupangProducts">(
     listKey: K,
     index: number,
@@ -263,6 +326,7 @@ export default function RecipeEditor({ id }: { id: string | null }) {
         title: string;
         description: string;
         categories: CategoryId[];
+        tags?: string[];
         thumbnailUrl: string;
         cookTimeMinutes: number;
         difficulty: Difficulty;
@@ -278,6 +342,7 @@ export default function RecipeEditor({ id }: { id: string | null }) {
         title: imported.title,
         description: imported.description,
         categories: imported.categories,
+        tags: Array.isArray(imported.tags) ? imported.tags : [],
         thumbnailUrl: imported.thumbnailUrl,
         cookTimeMinutes: String(imported.cookTimeMinutes),
         difficulty: imported.difficulty,
@@ -322,10 +387,21 @@ export default function RecipeEditor({ id }: { id: string | null }) {
     setSaving(true);
     setError("");
 
+    // 입력칸에 남아 있는 미확정 해시태그도 저장 시 자동으로 포함합니다.
+    const pendingTags = tagInput
+      .split(/[\s,#]+/)
+      .map((t) => t.replace(/^#+/, "").trim().slice(0, 30))
+      .filter(Boolean);
+    const mergedTags = Array.from(new Set([...draft.tags, ...pendingTags])).slice(
+      0,
+      20,
+    );
+
     const payload = {
       ...draft,
       category: draft.categories[0],
       categories: draft.categories,
+      tags: mergedTags,
       cookTimeMinutes: Number(draft.cookTimeMinutes) || 15,
       servings: Number(draft.servings) || 2,
       ingredients: draft.ingredients.map(({ name, amount, required }) => ({
@@ -475,6 +551,80 @@ export default function RecipeEditor({ id }: { id: string | null }) {
             ratio="1/1"
             ariaLabel="썸네일 이미지"
           />
+        </div>
+      </fieldset>
+
+      {/* ---------- 해시태그 (검색 키워드 · SEO) ---------- */}
+      <fieldset className={styles.group}>
+        <legend>해시태그 (검색 키워드)</legend>
+        <p className={styles.help}>
+          입력한 해시태그는 사이트 내 검색과 구글·네이버 검색 메타에 자동 반영됩니다.
+        </p>
+
+        {draft.tags.length > 0 ? (
+          <ul className={styles.tagList} aria-label="등록된 해시태그">
+            {draft.tags.map((tag) => (
+              <li key={tag} className={styles.tagChip}>
+                <span>#{tag}</span>
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  aria-label={`${tag} 해시태그 삭제`}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <div className={styles.tagInputRow}>
+          <input
+            type="text"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                if (tagInput.trim()) {
+                  addTagsFromText(tagInput);
+                  setTagInput("");
+                }
+              }
+            }}
+            placeholder="예: 다이어트요리, 자취요리 (엔터 또는 쉼표로 추가)"
+            aria-label="해시태그 입력"
+          />
+          <button
+            type="button"
+            className={styles.tagAddButton}
+            onClick={() => {
+              if (tagInput.trim()) {
+                addTagsFromText(tagInput);
+                setTagInput("");
+              }
+            }}
+          >
+            추가
+          </button>
+        </div>
+
+        <div className={styles.suggestedTags}>
+          {SUGGESTED_TAGS.map((tag) => {
+            const active = draft.tags.some(
+              (t) => t.toLowerCase() === tag.toLowerCase(),
+            );
+            return (
+              <button
+                key={tag}
+                type="button"
+                className={`${styles.suggestedTag} ${active ? styles.suggestedTagOn : ""}`}
+                onClick={() => toggleSuggestedTag(tag)}
+              >
+                {active ? `✓ #${tag}` : `+ #${tag}`}
+              </button>
+            );
+          })}
         </div>
       </fieldset>
 

@@ -43,6 +43,29 @@ function list(value: unknown): Record<string, unknown>[] {
   );
 }
 
+/** 해시태그 배열 또는 쉼표/공백/# 구분 문자열을 정리된 태그 배열로 정규화합니다. */
+export function normalizeTags(value: unknown): string[] {
+  const rawItems: string[] = Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : typeof value === "string"
+      ? value.split(/[\s,#]+/)
+      : [];
+
+  const result: string[] = [];
+  const seen = new Set<string>();
+
+  for (const item of rawItems) {
+    const cleaned = item.replace(/^#+/, "").trim().slice(0, 30);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+
 export function parseRecipeInput(body: unknown): Result<RecipeInput> {
   if (typeof body !== "object" || body === null) {
     return { ok: false, error: "잘못된 요청입니다." };
@@ -111,6 +134,8 @@ export function parseRecipeInput(body: unknown): Result<RecipeInput> {
     }))
     .filter((p) => p.name && /^https?:\/\//.test(p.url));
 
+  const tags = normalizeTags(b.tags);
+
   return {
     ok: true,
     value: {
@@ -118,6 +143,7 @@ export function parseRecipeInput(body: unknown): Result<RecipeInput> {
       description: str(b.description, 500),
       category: rawCategories[0],
       categories: rawCategories,
+      tags,
       thumbnailUrl: url(b.thumbnailUrl),
       cookTimeMinutes,
       difficulty,

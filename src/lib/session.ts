@@ -7,6 +7,18 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "maksik_admin";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7일
 
+// TODO: 추후 환경 변수(ADMIN_PASSWORD, SESSION_SECRET)로 완전히 전환하고 아래 임시 기본값을 제거합니다.
+const TEMP_ADMIN_PASSWORD = "1126";
+const TEMP_SESSION_SECRET = "maksik-admin-temp-session-secret-1126";
+
+function getSessionSecret(): string {
+  return process.env.SESSION_SECRET || TEMP_SESSION_SECRET;
+}
+
+function getAdminPassword(): string {
+  return process.env.ADMIN_PASSWORD || TEMP_ADMIN_PASSWORD;
+}
+
 function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("hex");
 }
@@ -18,14 +30,14 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function createSessionToken(): string | null {
-  const secret = process.env.SESSION_SECRET;
+  const secret = getSessionSecret();
   if (!secret) return null;
   const expires = String(Date.now() + SESSION_MAX_AGE * 1000);
   return `${expires}.${sign(expires, secret)}`;
 }
 
 export function verifySessionToken(token: string | undefined): boolean {
-  const secret = process.env.SESSION_SECRET;
+  const secret = getSessionSecret();
   if (!secret || !token) return false;
 
   const [expires, signature, ...rest] = token.split(".");
@@ -37,7 +49,7 @@ export function verifySessionToken(token: string | undefined): boolean {
 }
 
 export function checkAdminPassword(input: unknown): boolean {
-  const password = process.env.ADMIN_PASSWORD;
+  const password = getAdminPassword();
   if (!password || typeof input !== "string") return false;
   return safeEqual(input, password);
 }
