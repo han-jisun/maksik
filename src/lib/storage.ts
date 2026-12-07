@@ -4,36 +4,23 @@ import { getSupabase } from "./supabase";
 export const RECIPE_IMAGES_BUCKET =
   process.env.SUPABASE_STORAGE_BUCKET ?? "recipe-images";
 
-let bucketReadyPromise: Promise<void> | null = null;
+async function createBucketIfMissing(): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.storage.createBucket(RECIPE_IMAGES_BUCKET, {
+    public: true,
+    fileSizeLimit: 15 * 1024 * 1024,
+    allowedMimeTypes: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "image/avif",
+    ],
+  });
 
-async function ensureBucket(): Promise<void> {
-  if (bucketReadyPromise) return bucketReadyPromise;
-
-  bucketReadyPromise = (async () => {
-    const supabase = getSupabase();
-    const { error } = await supabase.storage.createBucket(
-      RECIPE_IMAGES_BUCKET,
-      {
-        public: true,
-        fileSizeLimit: 15 * 1024 * 1024,
-        allowedMimeTypes: [
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-          "image/gif",
-          "image/avif",
-        ],
-      },
-    );
-
-    // 이미 버킷이 있으면 정상 진행합니다.
-    if (error && !/already exists|duplicate/i.test(error.message)) {
-      bucketReadyPromise = null;
-      throw new Error(`스토리지 버킷 준비 실패: ${error.message}`);
-    }
-  })();
-
-  return bucketReadyPromise;
+  if (error && !/already exists|duplicate/i.test(error.message)) {
+    throw new Error(`스토리지 버킷 준비 실패: ${error.message}`);
+  }
 }
 
 export function getPublicImageUrl(filename: string): string {
@@ -50,16 +37,23 @@ export async function uploadRecipeImage(
   ext: string,
   fixedFilename?: string,
 ): Promise<string> {
-  await ensureBucket();
-
   const filename = fixedFilename ?? `${randomUUID()}.${ext}`;
-  const { error } = await getSupabase()
-    .storage.from(RECIPE_IMAGES_BUCKET)
-    .upload(filename, buffer, {
+  const bucket = getSupabase().storage.from(RECIPE_IMAGES_BUCKET);
+
+  const attemptUpload = () =>
+    bucket.upload(filename, buffer, {
       contentType,
       cacheControl: "31536000",
       upsert: true,
     });
+
+  let { error } = await attemptUpload();
+
+  // 버킷이 아직 없을 때만 자동 생성 후 1회 재시도합니다.
+  if (error && /bucket not found/i.test(error.message)) {
+    await createBucketIfMissing();
+    ({ error } = await attemptUpload());
+  }
 
   if (error) {
     throw new Error(`이미지 업로드 실패: ${error.message}`);

@@ -9,6 +9,11 @@ export interface Category {
 export const CATEGORIES: Category[] = [
   { id: "simple", label: "간편한끼", description: "빠르고 쉽게 만드는 일상식" },
   {
+    id: "diet",
+    label: "식단한끼",
+    description: "가볍고 부담 없는 저칼로리 요리",
+  },
+  {
     id: "special",
     label: "특별한끼",
     description: "주말, 손님 초대, 기분 전환용 요리",
@@ -18,11 +23,7 @@ export const CATEGORIES: Category[] = [
     label: "제철한끼",
     description: "계절 식재료를 활용한 요리",
   },
-  {
-    id: "diet",
-    label: "식단한끼",
-    description: "가볍고 부담 없는 저칼로리 요리",
-  },
+
 ];
 
 export const DIFFICULTIES: Difficulty[] = ["쉬움", "보통", "어려움"];

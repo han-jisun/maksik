@@ -11,11 +11,15 @@ import {
 import SearchBar from "@/components/common/SearchBar";
 import HomeRecipes from "@/components/recipe/HomeRecipes";
 import { toSummary } from "@/components/recipe/RecipeList";
-import { getPublishedRecipes } from "@/lib/recipes";
+import { getPublishedRecipesPage, RECIPES_PAGE_SIZE } from "@/lib/recipes";
 import styles from "./page.module.scss";
 
 export default async function HomePage() {
-  const recipes = (await getPublishedRecipes()).map(toSummary);
+  const { recipes, total } = await getPublishedRecipesPage({
+    offset: 0,
+    limit: RECIPES_PAGE_SIZE,
+  });
+  const summaries = recipes.map(toSummary);
 
   return (
     <>
@@ -44,7 +48,7 @@ export default async function HomePage() {
       <div className={styles.search}>
         <SearchBar />
       </div>
-      <HomeRecipes recipes={recipes} />
+      <HomeRecipes recipes={summaries} total={total} />
     </>
   );
 }

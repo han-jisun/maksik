@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import RecipeList, { toSummary } from "@/components/recipe/RecipeList";
-import {
-  CATEGORIES,
-  getRecipeCategories,
-  isCategoryId,
-} from "@/lib/categories";
-import { getPublishedRecipes } from "@/lib/recipes";
+import PaginatedRecipeList from "@/components/recipe/PaginatedRecipeList";
+import { toSummary } from "@/components/recipe/RecipeList";
+import { CATEGORIES, isCategoryId } from "@/lib/categories";
+import { getPublishedRecipesPage, RECIPES_PAGE_SIZE } from "@/lib/recipes";
 import { SITE_NAME } from "@/lib/site";
 import styles from "./page.module.scss";
 
@@ -81,10 +78,12 @@ async function CategoryContent({ params }: Props) {
   if (!isCategoryId(id)) notFound();
 
   const current = CATEGORIES.find((c) => c.id === id);
-  const all = await getPublishedRecipes();
-  const filtered = all
-    .filter((recipe) => getRecipeCategories(recipe).includes(id))
-    .map(toSummary);
+  const { recipes, total } = await getPublishedRecipesPage({
+    offset: 0,
+    limit: RECIPES_PAGE_SIZE,
+    category: id,
+  });
+  const summaries = recipes.map(toSummary);
 
   return (
     <>
@@ -93,11 +92,13 @@ async function CategoryContent({ params }: Props) {
         {current ? <p className={styles.sub}>{current.description}</p> : null}
       </div>
 
-      <p className={styles.count}>총 {filtered.length}개의 레시피</p>
+      <p className={styles.count}>총 {total}개의 레시피</p>
 
-      <RecipeList
-        recipes={filtered}
-        layout="grid"
+      <PaginatedRecipeList
+        key={id}
+        initialRecipes={summaries}
+        total={total}
+        category={id}
         emptyMessage="이 장에는 아직 레시피가 없어요."
       />
     </>

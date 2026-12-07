@@ -13,6 +13,7 @@ import type {
 } from "./types";
 
 export const RECIPES_TAG = "recipes";
+export const RECIPES_PAGE_SIZE = 8;
 
 const TABLE = "recipes";
 
@@ -99,6 +100,57 @@ export async function readAllRecipes(): Promise<Recipe[]> {
 }
 
 // ---------- 프론트용 조회 (캐시됨) ----------
+
+export interface RecipePageResult {
+  recipes: Recipe[];
+  total: number;
+  hasMore: boolean;
+}
+
+/**
+ * 공개 레시피를 최신순으로 필요한 만큼(기본 8개)만 잘라 조회합니다.
+ * 메인과 카테고리 목록의 최초 진입 및 '더보기' 호출에 공통으로 사용합니다.
+ */
+export async function getPublishedRecipesPage({
+  offset = 0,
+  limit = RECIPES_PAGE_SIZE,
+  category,
+}: {
+  offset?: number;
+  limit?: number;
+  category?: CategoryId;
+} = {}): Promise<RecipePageResult> {
+  "use cache";
+  cacheTag(RECIPES_TAG);
+  cacheLife("hours");
+
+  const safeOffset = Math.max(0, Math.floor(offset));
+  const safeLimit = Math.max(1, Math.min(24, Math.floor(limit)));
+
+  let query = getSupabase()
+    .from(TABLE)
+    .select("*", { count: "exact" })
+    .eq("published", true);
+
+  if (category) {
+    query = query.or(`category.eq.${category},categories.cs.{"${category}"}`);
+  }
+
+  const { data, error, count } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+
+  if (error) throw new Error(`공개 레시피 목록 조회 실패: ${error.message}`);
+
+  const recipes = ((data ?? []) as RecipeRow[]).map(toRecipe);
+  const total = count ?? recipes.length;
+  return {
+    recipes,
+    total,
+    hasMore: safeOffset + recipes.length < total,
+  };
+}
 
 export async function getPublishedRecipes(): Promise<Recipe[]> {
   "use cache";

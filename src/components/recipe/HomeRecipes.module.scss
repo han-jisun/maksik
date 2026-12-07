@@ -1,23 +1,5 @@
 @use "variables" as *;
-@use "mixins" as *;
 
 .section {
-  margin-top: 8px;
-
-  &+.section {
-    margin-top: 12px;
-  }
-}
-
-.heading {
-  @include section-heading;
-  margin-bottom: 12px;
-  padding-bottom: 4px;
-  font-size: 1.2rem;
-}
-
-.sub {
-  margin: (-$space-2) 0 $space-4;
-  font-size: $font-size-sm;
-  color: $color-text-sub;
+  margin-top: $space-4;
 }

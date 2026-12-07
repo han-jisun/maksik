@@ -1,14 +1,14 @@
 @use "variables" as *;
 @use "mixins" as *;
 
-// 모바일 2열 그리드 (아주 좁은 화면에서는 1열)
+// 2열 카드 그리드
 .grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: $space-8 $space-4;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-6 $space-3;
 
-  @media (min-width: 340px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  @include tablet {
+    gap: $space-8 $space-4;
   }
 }
 

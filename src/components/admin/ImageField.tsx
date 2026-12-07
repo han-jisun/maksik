@@ -142,7 +142,7 @@ export default function ImageField({
             <path d="m21 15-5-5L5 19" />
           </svg>
           <span>{uploading ? "이미지 업로드 중…" : placeholder}</span>
-          <small>JPG · PNG · WEBP · GIF (최대 10MB)</small>
+          <small>JPG · PNG · WEBP · HEIC (1MB 이하로 자동 압축)</small>
         </div>
       )}
 
