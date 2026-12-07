@@ -5,8 +5,8 @@
 .tabs {
   display: flex;
   gap: $space-5;
-  margin-inline: -$space-5;
-  padding-inline: $space-5;
+  margin-inline: -$space-4;
+  padding-inline: $space-4;
   border-bottom: 1px solid $color-border;
   overflow-x: auto;
   scrollbar-width: none;

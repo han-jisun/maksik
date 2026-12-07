@@ -103,12 +103,14 @@ export default function RecipeCardViewer({ steps, category, leading = [] }: Prop
       node: (
         <>
           {step.imageUrl ? (
-            <RecipeImage
-              src={step.imageUrl}
-              alt={`${step.stepNumber}단계 사진`}
-              category={category}
-              ratio="1/1"
-            />
+            <div className={styles.stepPhoto}>
+              <RecipeImage
+                src={step.imageUrl}
+                alt={`${step.stepNumber}단계 사진`}
+                category={category}
+                ratio="1/1"
+              />
+            </div>
           ) : null}
           <p className={styles.label}>
             <span className={styles.number}>
@@ -304,12 +306,6 @@ export default function RecipeCardViewer({ steps, category, leading = [] }: Prop
       onKeyDown={handleKeyDown}
       tabIndex={0}
     >
-      <div className={styles.progress} aria-hidden="true">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={i <= index ? styles.done : undefined} />
-        ))}
-      </div>
-
       <div className={styles.stage}>
         {stackIndices.map(({ cardIndex, depth }) => {
           const card = cards[cardIndex];
@@ -440,6 +436,12 @@ export default function RecipeCardViewer({ steps, category, leading = [] }: Prop
         >
           <Chevron direction="right" />
         </button>
+      </div>
+
+      <div className={styles.progress} aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={i <= index ? styles.done : undefined} />
+        ))}
       </div>
     </div>
   );

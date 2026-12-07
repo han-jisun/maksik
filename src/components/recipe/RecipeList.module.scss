@@ -15,12 +15,12 @@
 .row {
   display: flex;
   gap: $space-4;
-  margin-inline: -$space-5;
-  padding: 0 $space-5 $space-2;
+  margin-inline: -$space-4;
+  padding: 0 $space-4 $space-2;
   // 한 장씩 스냅되는 가로 스와이퍼
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: $space-5;
+  scroll-padding-inline: $space-4;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
