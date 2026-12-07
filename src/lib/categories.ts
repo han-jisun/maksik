@@ -16,7 +16,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "simple",
     label: "간편한끼",
-    description: "퇴근 후 빠르게 만들어 먹는 요리",
+    description: "간편하고 빠르게 만들어 먹는 자취 요리, 한그릇 요리",
     seoTitle: "간편한 요리 · 자취요리 레시피 (간편한끼)",
     seoDescription:
       "퇴근 후 10분~15분 만에 뚝딱 만드는 간편한 요리, 자취요리, 초간단 한그릇 집밥 레시피를 모았습니다.",
@@ -50,7 +50,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "special",
     label: "특별한끼",
-    description: "주말, 손님 초대, 기분 전환용 요리",
+    description: "주말, 손님 초대, 배달요리가 지겨울 때, 몸보신이 필요할 때",
     seoTitle: "특별한 날 · 손님 초대 요리 레시피 (특별한끼)",
     seoDescription:
       "주말 홈파티, 기념일, 손님 초대에 어울리는 근사한 집밥과 특별요리 레시피를 모았습니다.",

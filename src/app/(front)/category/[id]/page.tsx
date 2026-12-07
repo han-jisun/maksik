@@ -61,7 +61,6 @@ export default function CategoryPage({ params }: Props) {
         </Link>
 
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandSub}>Maksik&rsquo;s Cookbook</span>
           <span className={styles.brandTitle}>{SITE_NAME}</span>
         </Link>
 
