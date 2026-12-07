@@ -6,7 +6,11 @@ import AdSection from "@/components/recipe/AdSection";
 import RecipeImage from "@/components/recipe/RecipeImage";
 import RecipeView from "@/components/recipe/RecipeView";
 import RecipeViewTracker from "@/components/recipe/RecipeViewTracker";
-import { categoryLabel, getRecipeCategories } from "@/lib/categories";
+import {
+  CATEGORIES,
+  categoryLabel,
+  getRecipeCategories,
+} from "@/lib/categories";
 import { getPublishedRecipe } from "@/lib/recipes";
 import { absoluteUrl, formatCookTime, SITE_NAME } from "@/lib/site";
 import type { Recipe } from "@/lib/types";
@@ -14,57 +18,136 @@ import styles from "./page.module.scss";
 
 type Props = { params: Promise<{ id: string }> };
 
+function buildRecipeKeywords(recipe: Recipe): string[] {
+  const categoryIds = getRecipeCategories(recipe);
+  const categoryKeywords = categoryIds.flatMap(
+    (catId) => CATEGORIES.find((c) => c.id === catId)?.keywords ?? [],
+  );
+  const ingredientNames = recipe.ingredients
+    .slice(0, 6)
+    .map((i) => i.name)
+    .filter(Boolean);
+
+  return Array.from(
+    new Set([
+      recipe.title,
+      `${recipe.title} 레시피`,
+      `${recipe.title} 만들기`,
+      ...categoryKeywords,
+      ...ingredientNames,
+    ]),
+  );
+}
+
+function buildRecipeDescription(recipe: Recipe): string {
+  if (recipe.description.trim()) return recipe.description.trim();
+  const labels = getRecipeCategories(recipe).map(categoryLabel).join(" · ");
+  const mainIngredients = recipe.ingredients
+    .slice(0, 4)
+    .map((i) => i.name)
+    .filter(Boolean)
+    .join(", ");
+  const ingText = mainIngredients ? ` 주재료(${mainIngredients})로` : "";
+  return `${recipe.title} 만드는 법.${ingText} ${formatCookTime(recipe.cookTimeMinutes)} 만에 쉽게 따라 하는 ${labels} 레시피입니다.`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const recipe = await getPublishedRecipe(id);
   if (!recipe) return { title: "레시피를 찾을 수 없어요" };
 
+  const description = buildRecipeDescription(recipe);
+  const keywords = buildRecipeKeywords(recipe);
   const images = recipe.thumbnailUrl ? [recipe.thumbnailUrl] : undefined;
+  const canonical = `/recipe/${recipe.id}`;
+
   return {
-    title: recipe.title,
-    description: recipe.description,
-    alternates: { canonical: `/recipe/${recipe.id}` },
+    title: `${recipe.title} 레시피`,
+    description,
+    keywords,
+    alternates: { canonical },
     openGraph: {
       type: "article",
-      title: recipe.title,
-      description: recipe.description,
-      url: `/recipe/${recipe.id}`,
+      title: `${recipe.title} 레시피 | ${SITE_NAME}`,
+      description,
+      url: absoluteUrl(canonical),
+      publishedTime: recipe.createdAt,
+      modifiedTime: recipe.updatedAt,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${recipe.title} 레시피 | ${SITE_NAME}`,
+      description,
       images,
     },
   };
 }
 
-/** 구글 검색 결과에 썸네일·조리 시간이 노출되도록 하는 schema.org/Recipe 데이터 */
+/** 구글·네이버 검색 결과에 썸네일·조리 시간·경로가 노출되도록 하는 JSON-LD */
 function buildJsonLd(recipe: Recipe) {
   const stepImages = recipe.steps.map((s) => s.imageUrl).filter(Boolean);
   const images = [recipe.thumbnailUrl, ...stepImages]
     .filter(Boolean)
     .map(absoluteUrl);
+  const description = buildRecipeDescription(recipe);
+  const keywords = buildRecipeKeywords(recipe).join(", ");
+  const primaryCatLabel = categoryLabel(recipe.category);
 
   return {
     "@context": "https://schema.org",
-    "@type": "Recipe",
-    name: recipe.title,
-    description: recipe.description,
-    image: images.length > 0 ? images : undefined,
-    author: { "@type": "Person", name: "막식가" },
-    publisher: { "@type": "Organization", name: SITE_NAME },
-    datePublished: recipe.createdAt,
-    dateModified: recipe.updatedAt,
-    totalTime: `PT${recipe.cookTimeMinutes}M`,
-    recipeYield: `${recipe.servings}인분`,
-    recipeCategory: getRecipeCategories(recipe).map(categoryLabel).join(", "),
-    recipeCuisine: "한식",
-    recipeIngredient: recipe.ingredients.map((i) =>
-      `${i.name} ${i.amount}`.trim(),
-    ),
-    recipeInstructions: recipe.steps.map((step) => ({
-      "@type": "HowToStep",
-      position: step.stepNumber,
-      text: step.description,
-      image: step.imageUrl ? absoluteUrl(step.imageUrl) : undefined,
-      url: absoluteUrl(`/recipe/${recipe.id}#step-${step.stepNumber}`),
-    })),
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "홈",
+            item: absoluteUrl("/"),
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: primaryCatLabel,
+            item: absoluteUrl(`/category/${recipe.category}`),
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: recipe.title,
+            item: absoluteUrl(`/recipe/${recipe.id}`),
+          },
+        ],
+      },
+      {
+        "@type": "Recipe",
+        name: recipe.title,
+        description,
+        keywords,
+        image: images.length > 0 ? images : undefined,
+        author: { "@type": "Person", name: "막식가" },
+        publisher: { "@type": "Organization", name: SITE_NAME },
+        datePublished: recipe.createdAt,
+        dateModified: recipe.updatedAt,
+        totalTime: `PT${recipe.cookTimeMinutes}M`,
+        recipeYield: `${recipe.servings}인분`,
+        recipeCategory: getRecipeCategories(recipe)
+          .map(categoryLabel)
+          .join(", "),
+        recipeCuisine: "한식",
+        recipeIngredient: recipe.ingredients.map((i) =>
+          `${i.name} ${i.amount}`.trim(),
+        ),
+        recipeInstructions: recipe.steps.map((step) => ({
+          "@type": "HowToStep",
+          position: step.stepNumber,
+          text: step.description || `${step.stepNumber}단계`,
+          image: step.imageUrl ? absoluteUrl(step.imageUrl) : undefined,
+          url: absoluteUrl(`/recipe/${recipe.id}#step-${step.stepNumber}`),
+        })),
+      },
+    ],
   };
 }
 

@@ -1,6 +1,24 @@
 export const SITE_NAME = "막식가의 레시피";
+export const SITE_TITLE =
+  "막식가의 레시피 — 간편한 요리 · 다이어트 요리 · 자취요리 레시피";
 export const SITE_DESCRIPTION =
-  "주방에서 스마트폰으로 보며 따라 하기 좋은 막식가의 개인 요리책. 간편한끼, 특별한끼, 제철한끼 레시피를 모았습니다.";
+  "퇴근 후 막간을 이용한 식단 기록. 간편한끼, 식단한끼, 특별한끼, 제철한끼 레시피 모음. AI 가 아닌 직접 만들어 먹은 후기";
+export const SITE_KEYWORDS = [
+  "막식가의 레시피",
+  "다이어트 요리",
+  "다이어트 레시피",
+  "간편한 요리",
+  "자취요리",
+  "자취생 레시피",
+  "초간단 요리",
+  "10분 요리",
+  "식단 관리",
+  "집밥 레시피",
+  "한그릇 요리",
+  "간편한끼",
+  "식단한끼",
+  "제철요리",
+];
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://maksik-recipe.com"
 ).replace(/\/$/, "");

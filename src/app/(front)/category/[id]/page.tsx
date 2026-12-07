@@ -6,7 +6,7 @@ import PaginatedRecipeList from "@/components/recipe/PaginatedRecipeList";
 import { toSummary } from "@/components/recipe/RecipeList";
 import { CATEGORIES, isCategoryId } from "@/lib/categories";
 import { getPublishedRecipesPage, RECIPES_PAGE_SIZE } from "@/lib/recipes";
-import { SITE_NAME } from "@/lib/site";
+import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import styles from "./page.module.scss";
 
 type Props = { params: Promise<{ id: string }> };
@@ -16,10 +16,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isCategoryId(id)) return { title: "카테고리를 찾을 수 없어요" };
 
   const current = CATEGORIES.find((c) => c.id === id);
+  const title = current?.seoTitle ?? current?.label ?? id;
+  const description = current?.seoDescription ?? current?.description;
+  const canonical = `/category/${id}`;
+
   return {
-    title: current?.label ?? id,
-    description: current?.description,
-    alternates: { canonical: `/category/${id}` },
+    title,
+    description,
+    keywords: current?.keywords,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      title: `${title} | ${SITE_NAME}`,
+      description,
+      url: absoluteUrl(canonical),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${SITE_NAME}`,
+      description,
+    },
   };
 }
 
@@ -85,8 +101,53 @@ async function CategoryContent({ params }: Props) {
   });
   const summaries = recipes.map(toSummary);
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "홈",
+            item: absoluteUrl("/"),
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: current?.label ?? id,
+            item: absoluteUrl(`/category/${id}`),
+          },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        name: current?.seoTitle ?? current?.label ?? id,
+        description: current?.seoDescription ?? current?.description,
+        url: absoluteUrl(`/category/${id}`),
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: total,
+          itemListElement: summaries.map((recipe, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            url: absoluteUrl(`/recipe/${recipe.id}`),
+            name: recipe.title,
+          })),
+        },
+      },
+    ],
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className={styles.header}>
         <h1 className={styles.title}>{current?.label}</h1>
         {current ? <p className={styles.sub}>{current.description}</p> : null}
