@@ -20,7 +20,12 @@ export const metadata: Metadata = {
   authors: [{ name: "막식가" }],
   creator: "막식가",
   publisher: SITE_NAME,
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": [{ url: "/rss.xml", title: `${SITE_NAME} RSS` }],
+    },
+  },
   robots: {
     index: true,
     follow: true,
