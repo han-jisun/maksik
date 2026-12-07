@@ -16,7 +16,8 @@ function getSessionSecret(): string {
 }
 
 function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || TEMP_ADMIN_PASSWORD;
+  // TODO: 나중에 환경 변수(process.env.ADMIN_PASSWORD)로 전환합니다.
+  return TEMP_ADMIN_PASSWORD;
 }
 
 function sign(payload: string, secret: string): string {
@@ -51,5 +52,5 @@ export function verifySessionToken(token: string | undefined): boolean {
 export function checkAdminPassword(input: unknown): boolean {
   const password = getAdminPassword();
   if (!password || typeof input !== "string") return false;
-  return safeEqual(input, password);
+  return safeEqual(input.trim(), password);
 }

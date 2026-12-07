@@ -19,8 +19,14 @@ export const SITE_KEYWORDS = [
   "식단한끼",
   "제철요리",
 ];
+const CANONICAL_SITE_URL = "https://maksik-recipe.com";
+const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+
+// Vercel 기본 도메인(*.vercel.app)이 환경 변수에 남아 있더라도 대표 도메인을 사용합니다.
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://maksik-recipe.com"
+  envSiteUrl && !/\.vercel\.app(?:\/|$)/i.test(envSiteUrl)
+    ? envSiteUrl
+    : CANONICAL_SITE_URL
 ).replace(/\/$/, "");
 
 // TODO: 실제로 수신 가능한 문의 메일 주소로 바꿔 주세요.

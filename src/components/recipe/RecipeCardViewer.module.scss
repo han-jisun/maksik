@@ -41,7 +41,7 @@
 // 뒤 카드 최대 2장이 위쪽으로 8px씩 촘촘히 겹쳐 보이도록 상단 여유를 둡니다.
 .stage {
   position: relative;
-  min-height: calc(100vh - 108px);
+  min-height: calc(100vh - 140px);
   margin-top: 18px;
 }
 
@@ -174,7 +174,7 @@
 
   // 사진이 있을 때는 사진 아래에 숫자가 옵니다.
   &:not(:first-child) {
-    margin-top: $space-3;
+    margin-top: $space-4;
   }
 }
 
@@ -287,6 +287,7 @@
 }
 
 @keyframes floatDown {
+
   0%,
   100% {
     transform: translate(-50%, 0);

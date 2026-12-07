@@ -10,33 +10,47 @@ export type ViewMode = "card" | "scroll";
 
 const STORAGE_KEY = "maksik:view-mode";
 const CHANGE_EVENT = "maksik:view-mode-change";
-const DEFAULT_MODE: ViewMode = "card";
+/** _variables.scss 의 $bp-desktop(768px) 기준 */
+const DESKTOP_MEDIA = "(min-width: 768px)";
+/** SSR 및 검색 봇 크롤링 시 전 조리 단계가 HTML 에 포함되도록 길게 보기를 서버 스냅샷으로 사용 */
+const SERVER_SNAPSHOT_MODE: ViewMode = "scroll";
+
+// localStorage 가 막힌 환경(사생활 보호 모드 등)을 위한 메모리 폴백
+let memoryMode: ViewMode | null = null;
+
+function getDefaultModeForDevice(): ViewMode {
+  return window.matchMedia(DESKTOP_MEDIA).matches ? "scroll" : "card";
+}
 
 // 선택한 보기 모드를 기기에 저장해 다음 레시피에서도 유지합니다.
 function subscribe(callback: () => void) {
+  const mql = window.matchMedia(DESKTOP_MEDIA);
   window.addEventListener(CHANGE_EVENT, callback);
   window.addEventListener("storage", callback);
+  mql.addEventListener("change", callback);
   return () => {
     window.removeEventListener(CHANGE_EVENT, callback);
     window.removeEventListener("storage", callback);
+    mql.removeEventListener("change", callback);
   };
 }
 
 function readMode(): ViewMode {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "scroll"
-      ? "scroll"
-      : DEFAULT_MODE;
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "card" || saved === "scroll") return saved;
   } catch {
-    return DEFAULT_MODE;
+    // 저장소 접근 불가 시 메모리 폴백 또는 기기 기본값 사용
   }
+  return memoryMode ?? getDefaultModeForDevice();
 }
 
 function writeMode(mode: ViewMode) {
+  memoryMode = mode;
   try {
     window.localStorage.setItem(STORAGE_KEY, mode);
   } catch {
-    // 저장이 막힌 환경(사생활 보호 모드 등)에서는 이번 화면에서만 적용됩니다.
+    // 저장이 막힌 환경(사생활 보호 모드 등)에서는 이번 세션에서만 적용됩니다.
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -56,7 +70,11 @@ interface Props {
  * - 전체 보기: 같은 내용을 한 페이지에 세로로 나열합니다.
  */
 export default function RecipeView({ cover, ingredients, steps, category }: Props) {
-  const mode = useSyncExternalStore(subscribe, readMode, () => DEFAULT_MODE);
+  const mode = useSyncExternalStore(
+    subscribe,
+    readMode,
+    () => SERVER_SNAPSHOT_MODE,
+  );
 
   return (
     <>
@@ -101,7 +119,7 @@ export default function RecipeView({ cover, ingredients, steps, category }: Prop
                 <rect x="4" y="5" width="13" height="15" rx="1.5" />
                 <path d="M20 7v11a2 2 0 0 1-2 2h-1" />
               </svg>
-              <span>넘겨 보기</span>
+              <span>카드로 보기</span>
             </>
           )}
         </button>

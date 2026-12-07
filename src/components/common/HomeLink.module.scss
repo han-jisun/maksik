@@ -2,8 +2,8 @@
 @use "mixins" as *;
 
 .nav {
-  // 아이콘 터치 영역(44px)이 위아래 여백을 차지하지 않도록 당겨 둡니다.
-  margin: (-$space-4) 0 (-$space-1) (-$space-2);
+  // 아이콘 터치 영역(44px)이 위아래·좌우 여백을 과하게 차지하지 않도록 당겨 둡니다.
+  margin: (-$space-2) 0 (-$space-1) (-$space-2);
 }
 
 .link {
