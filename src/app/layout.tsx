@@ -9,7 +9,9 @@ import {
 import "@/styles/globals.scss";
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
-const naverVerification = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION;
+const naverVerification =
+  process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION ||
+  "f39d5a05aab4b545cfaf3ca86d212299f1aeda43";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
