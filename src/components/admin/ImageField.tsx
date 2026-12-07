@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { prepareImageForUpload } from "@/lib/client-image";
 import styles from "./RecipeEditor.module.scss";
 
 interface Props {
@@ -31,8 +32,9 @@ export default function ImageField({
     setUploading(true);
     setError("");
     try {
+      const prepared = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", prepared);
 
       const response = await fetch("/api/admin/upload", {
         method: "POST",
@@ -40,7 +42,13 @@ export default function ImageField({
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.url) {
-        setError(data?.error ?? "이미지 업로드에 실패했습니다.");
+        if (response.status === 413) {
+          setError("이미지 용량이 너무 큽니다. 더 작은 사진으로 시도해 주세요.");
+        } else {
+          setError(
+            data?.error ?? `이미지 업로드에 실패했습니다. (HTTP ${response.status})`,
+          );
+        }
       } else {
         onChange(data.url);
       }
@@ -71,7 +79,7 @@ export default function ImageField({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+        accept="image/*"
         onChange={handleFileChange}
         className={styles.hiddenFile}
         aria-label={ariaLabel}

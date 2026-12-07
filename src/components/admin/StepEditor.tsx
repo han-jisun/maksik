@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isImageFile, prepareImageForUpload } from "@/lib/client-image";
 import ImageField from "./ImageField";
 import styles from "./RecipeEditor.module.scss";
 
@@ -110,9 +111,7 @@ export default function StepEditor({
   }
 
   async function uploadFiles(fileList: FileList | File[]) {
-    const files = Array.from(fileList).filter((file) =>
-      file.type.startsWith("image/"),
-    );
+    const files = Array.from(fileList).filter(isImageFile);
     if (files.length === 0) return;
 
     setUploadError("");
@@ -122,9 +121,11 @@ export default function StepEditor({
     const errors: string[] = [];
 
     for (let i = 0; i < files.length; i++) {
-      const formData = new FormData();
-      formData.append("file", files[i]);
       try {
+        const prepared = await prepareImageForUpload(files[i]);
+        const formData = new FormData();
+        formData.append("file", prepared);
+
         const response = await fetch("/api/admin/upload", {
           method: "POST",
           body: formData,
@@ -132,8 +133,13 @@ export default function StepEditor({
         const data = await response.json().catch(() => null);
         if (response.ok && data?.url) {
           created.push(createStep({ imageUrl: data.url }));
+        } else if (response.status === 413) {
+          errors.push(`${files[i].name}: 용량이 너무 큽니다.`);
         } else {
-          errors.push(data?.error ?? `${files[i].name} 업로드 실패`);
+          errors.push(
+            data?.error ??
+              `${files[i].name} 업로드 실패 (HTTP ${response.status})`,
+          );
         }
       } catch {
         errors.push(`${files[i].name} 업로드 실패`);
@@ -195,7 +201,7 @@ export default function StepEditor({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+        accept="image/*"
         multiple
         onChange={handleFileChange}
         className={styles.hiddenFile}
