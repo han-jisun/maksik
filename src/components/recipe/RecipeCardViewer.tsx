@@ -78,10 +78,55 @@ export default function RecipeCardViewer({ steps, category, leading = [] }: Prop
   const [index, setIndex] = useState(0);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [exiting, setExiting] = useState<ExitingCard[]>([]);
+  const [canScrollDown, setCanScrollDown] = useState(false);
 
   const sessionRef = useRef<PointerSession | null>(null);
+  const topBodyRef = useRef<HTMLDivElement | null>(null);
   const flightSeqRef = useRef(0);
   const timersRef = useRef<number[]>([]);
+
+  function checkScrollDown() {
+    const el = topBodyRef.current;
+    if (!el) {
+      setCanScrollDown(false);
+      return;
+    }
+    const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
+    setCanScrollDown(remaining > 12);
+  }
+
+  function handleScrollDown() {
+    const el = topBodyRef.current;
+    if (!el) return;
+    el.scrollBy({
+      top: Math.max(Math.round(el.clientHeight * 0.65), 180),
+      behavior: "smooth",
+    });
+  }
+
+  useEffect(() => {
+    const el = topBodyRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
+      setCanScrollDown(remaining > 12);
+    };
+
+    const rafId = window.requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (el.firstElementChild) {
+      observer.observe(el.firstElementChild);
+    }
+    window.addEventListener("resize", update);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [index]);
 
   useEffect(() => {
     return () => {
@@ -369,9 +414,36 @@ export default function RecipeCardViewer({ steps, category, leading = [] }: Prop
                 </div>
               ) : null}
 
-              <div className={styles.body}>
+              <div
+                ref={isTop ? topBodyRef : undefined}
+                className={styles.body}
+                onScroll={isTop ? checkScrollDown : undefined}
+              >
                 <div className={styles.inner}>{card.node}</div>
               </div>
+
+              {isTop && canScrollDown && !drag.active ? (
+                <button
+                  type="button"
+                  className={styles.scrollDownBtn}
+                  onClick={handleScrollDown}
+                  aria-label="아래 내용 더 보기"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              ) : null}
             </section>
           );
         })}

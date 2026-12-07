@@ -2,16 +2,18 @@
 @use "mixins" as *;
 
 .section {
-  margin-top: $space-5;
+  margin-top: 8px;
 
-  & + .section {
-    margin-top: $space-10;
+  &+.section {
+    margin-top: 12px;
   }
 }
 
 .heading {
   @include section-heading;
-  margin-bottom: $space-4;
+  margin-bottom: 12px;
+  padding-bottom: 4px;
+  font-size: 1.2rem;
 }
 
 .sub {

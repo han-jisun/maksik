@@ -83,7 +83,7 @@ export default function RecipeView({ cover, ingredients, steps, category }: Prop
                 <path d="M4 14h16" />
                 <path d="M4 18h12" />
               </svg>
-              <span>전체 보기</span>
+              <span>길게 보기</span>
             </>
           ) : (
             <>
