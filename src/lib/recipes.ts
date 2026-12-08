@@ -19,7 +19,7 @@ const TABLE = "recipes";
 
 /** 목록 조회 시 대용량 JSONB(ingredients, steps, coupang_products)를 제외한 요약 컬럼 */
 const SUMMARY_COLUMNS =
-  "id, title, description, category, categories, tags, thumbnail_url, cook_time_minutes, difficulty, servings, published, recommended, view_count, created_at, updated_at";
+  "id, title, description, category, categories, tags, thumbnail_url, cook_time_minutes, difficulty, servings, published, recommended, created_at, updated_at";
 
 interface RecipeRow {
   id: string;
