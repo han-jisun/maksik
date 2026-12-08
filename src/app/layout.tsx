@@ -9,9 +9,14 @@ import {
 import "@/styles/globals.scss";
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
-const naverVerification =
-  process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION ||
-  "d5f2dfca0975767d2c51a8021927f1e1b5fa9326";
+const naverVerifications = Array.from(
+  new Set(
+    [
+      "f39d5a05aab4b545cfaf3ca86d212299f1aeda43",
+      process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION?.trim(),
+    ].filter((v): v is string => Boolean(v)),
+  ),
+);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -52,15 +57,10 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
-  verification:
-    googleVerification || naverVerification
-      ? {
-          ...(googleVerification ? { google: googleVerification } : {}),
-          ...(naverVerification
-            ? { other: { "naver-site-verification": naverVerification } }
-            : {}),
-        }
-      : undefined,
+  verification: {
+    ...(googleVerification ? { google: googleVerification } : {}),
+    other: { "naver-site-verification": naverVerifications },
+  },
 };
 
 export const viewport: Viewport = {
