@@ -69,6 +69,16 @@ export const viewport: Viewport = {
   themeColor: "#f6f1e3",
 };
 
+const supabaseOrigin = (() => {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+})();
+
 export default function RootLayout({
   children,
 }: {
@@ -83,6 +93,16 @@ export default function RootLayout({
           href="https://hangeul.pstatic.net"
           crossOrigin="anonymous"
         />
+        {supabaseOrigin ? (
+          <>
+            <link
+              rel="preconnect"
+              href={supabaseOrigin}
+              crossOrigin="anonymous"
+            />
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+          </>
+        ) : null}
       </head>
       <body>{children}</body>
     </html>

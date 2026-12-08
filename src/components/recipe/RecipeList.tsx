@@ -73,6 +73,7 @@ export default function RecipeList({
               alt={recipe.title}
               category={recipe.category}
               ratio="1/1"
+              sizes="(max-width: 600px) 50vw, 280px"
               priority={index < 2}
             />
             <div className={styles.body}>

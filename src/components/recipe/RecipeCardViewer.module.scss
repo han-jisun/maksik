@@ -41,7 +41,7 @@
 // 뒤 카드 최대 2장이 위쪽으로 8px씩 촘촘히 겹쳐 보이도록 상단 여유를 둡니다.
 .stage {
   position: relative;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100vh - 110px);
   margin-top: 18px;
 }
 
@@ -198,7 +198,7 @@
   font-family: $font-family-recipe;
   font-size: 1.11rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.5;
   white-space: pre-line;
 }
 
@@ -226,7 +226,7 @@
   align-items: center;
   justify-content: center;
   gap: $space-1;
-  margin-top: -4px;
+  margin-top: 2px;
 }
 
 .arrow {

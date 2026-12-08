@@ -17,6 +17,10 @@ export const RECIPES_PAGE_SIZE = 8;
 
 const TABLE = "recipes";
 
+/** 목록 조회 시 대용량 JSONB(ingredients, steps, coupang_products)를 제외한 요약 컬럼 */
+const SUMMARY_COLUMNS =
+  "id, title, description, category, categories, tags, thumbnail_url, cook_time_minutes, difficulty, servings, published, recommended, view_count, created_at, updated_at";
+
 interface RecipeRow {
   id: string;
   title: string;
@@ -132,7 +136,7 @@ export async function getPublishedRecipesPage({
 
   let query = getSupabase()
     .from(TABLE)
-    .select("*", { count: "exact" })
+    .select(SUMMARY_COLUMNS, { count: "exact" })
     .eq("published", true);
 
   if (category) {

@@ -1,5 +1,4 @@
-import { revalidateTag } from "next/cache";
-import { incrementRecipeView, RECIPES_TAG } from "@/lib/recipes";
+import { incrementRecipeView } from "@/lib/recipes";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -11,9 +10,6 @@ export async function POST(_request: Request, { params }: Context) {
 
   try {
     const updated = await incrementRecipeView(id);
-    if (updated) {
-      revalidateTag(RECIPES_TAG, { expire: 0 });
-    }
     return Response.json({ ok: updated });
   } catch {
     return Response.json({ ok: false }, { status: 500 });
