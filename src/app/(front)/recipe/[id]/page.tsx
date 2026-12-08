@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import HomeLink from "@/components/common/HomeLink";
@@ -270,20 +269,6 @@ async function RecipeContent({ params }: Props) {
           </section>
         }
       />
-
-      {recipe.tags && recipe.tags.length > 0 ? (
-        <nav className={styles.tags} aria-label="관련 해시태그">
-          {recipe.tags.map((tag) => (
-            <Link
-              key={tag}
-              href={`/search?q=${encodeURIComponent(tag)}`}
-              className={styles.tag}
-            >
-              #{tag}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
 
       <AdSection products={recipe.coupangProducts} />
     </article>
