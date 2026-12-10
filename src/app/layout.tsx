@@ -1,3 +1,4 @@
+import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import {
   SITE_DESCRIPTION,
@@ -69,6 +70,8 @@ export const viewport: Viewport = {
   themeColor: "#f6f1e3",
 };
 
+const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
+
 const supabaseOrigin = (() => {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   if (!raw) return null;
@@ -105,6 +108,7 @@ export default function RootLayout({
         ) : null}
       </head>
       <body>{children}</body>
+      {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
     </html>
   );
 }
