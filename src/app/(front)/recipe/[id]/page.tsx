@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import HomeLink from "@/components/common/HomeLink";
 import AdSection from "@/components/recipe/AdSection";
 import RecipeImage from "@/components/recipe/RecipeImage";
+import RecipeList, { toSummary } from "@/components/recipe/RecipeList";
 import RecipeView from "@/components/recipe/RecipeView";
 import RecipeViewTracker from "@/components/recipe/RecipeViewTracker";
 import {
@@ -11,7 +12,7 @@ import {
   categoryLabel,
   getRecipeCategories,
 } from "@/lib/categories";
-import { getPublishedRecipe } from "@/lib/recipes";
+import { getPublishedRecipe, getRelatedRecipes } from "@/lib/recipes";
 import { absoluteUrl, formatCookTime, SITE_NAME } from "@/lib/site";
 import type { Recipe } from "@/lib/types";
 import styles from "./page.module.scss";
@@ -188,6 +189,10 @@ async function RecipeContent({ params }: Props) {
   const recipe = await getPublishedRecipe(id);
   if (!recipe) notFound();
 
+  const related = (
+    await getRelatedRecipes(recipe.id, getRecipeCategories(recipe), 4)
+  ).map(toSummary);
+
   return (
     <article className={styles.detail}>
       <RecipeViewTracker id={recipe.id} />
@@ -271,6 +276,16 @@ async function RecipeContent({ params }: Props) {
       />
 
       <AdSection products={recipe.coupangProducts} />
+
+      {related.length > 0 ? (
+        <section className={styles.related} aria-labelledby="related-recipes">
+          <p className={styles.eyebrow}>More Recipes</p>
+          <h2 id="related-recipes" className={styles.heading}>
+            함께 보면 좋은 레시피
+          </h2>
+          <RecipeList recipes={related} layout="grid" />
+        </section>
+      ) : null}
     </article>
   );
 }

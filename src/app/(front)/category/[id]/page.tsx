@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import PaginatedRecipeList from "@/components/recipe/PaginatedRecipeList";
 import { toSummary } from "@/components/recipe/RecipeList";
 import { CATEGORIES, isCategoryId } from "@/lib/categories";
-import { getPublishedRecipesPage, RECIPES_PAGE_SIZE } from "@/lib/recipes";
+import { getPublishedRecipesPage } from "@/lib/recipes";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import styles from "./page.module.scss";
+
+const CATEGORY_INITIAL_LIMIT = 24;
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -95,7 +97,7 @@ async function CategoryContent({ params }: Props) {
   const current = CATEGORIES.find((c) => c.id === id);
   const { recipes, total } = await getPublishedRecipesPage({
     offset: 0,
-    limit: RECIPES_PAGE_SIZE,
+    limit: CATEGORY_INITIAL_LIMIT,
     category: id,
   });
   const summaries = recipes.map(toSummary);

@@ -132,7 +132,7 @@ export async function getPublishedRecipesPage({
   cacheLife("hours");
 
   const safeOffset = Math.max(0, Math.floor(offset));
-  const safeLimit = Math.max(1, Math.min(24, Math.floor(limit)));
+  const safeLimit = Math.max(1, Math.min(48, Math.floor(limit)));
 
   let query = getSupabase()
     .from(TABLE)
@@ -188,6 +188,63 @@ export async function getPublishedRecipe(id: string): Promise<Recipe | null> {
 
   if (error) throw new Error(`레시피 조회 실패: ${error.message}`);
   return data ? toRecipe(data as RecipeRow) : null;
+}
+
+/** 같은 카테고리 우선, 부족하면 최신 공개 레시피로 채워 관련 레시피 목록을 반환합니다. */
+export async function getRelatedRecipes(
+  recipeId: string,
+  categories: CategoryId[],
+  limit = 4,
+): Promise<Recipe[]> {
+  "use cache";
+  cacheTag(RECIPES_TAG);
+  cacheLife("hours");
+
+  const supabase = getSupabase();
+  const seen = new Set<string>([recipeId]);
+  const results: Recipe[] = [];
+
+  if (categories.length > 0) {
+    const orFilter = categories
+      .flatMap((c) => [`category.eq.${c}`, `categories.cs.{"${c}"}`])
+      .join(",");
+
+    const { data } = await supabase
+      .from(TABLE)
+      .select(SUMMARY_COLUMNS)
+      .eq("published", true)
+      .neq("id", recipeId)
+      .or(orFilter)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    for (const row of (data ?? []) as RecipeRow[]) {
+      if (!seen.has(row.id)) {
+        seen.add(row.id);
+        results.push(toRecipe(row));
+      }
+    }
+  }
+
+  if (results.length < limit) {
+    const { data } = await supabase
+      .from(TABLE)
+      .select(SUMMARY_COLUMNS)
+      .eq("published", true)
+      .neq("id", recipeId)
+      .order("created_at", { ascending: false })
+      .limit(limit + seen.size);
+
+    for (const row of (data ?? []) as RecipeRow[]) {
+      if (results.length >= limit) break;
+      if (!seen.has(row.id)) {
+        seen.add(row.id);
+        results.push(toRecipe(row));
+      }
+    }
+  }
+
+  return results;
 }
 
 /** 제목 · 설명 · 재료명 · 해시태그 기준 검색 */

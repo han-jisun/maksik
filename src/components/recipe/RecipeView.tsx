@@ -126,14 +126,33 @@ export default function RecipeView({ cover, ingredients, steps, category }: Prop
       </div>
 
       {mode === "card" ? (
-        <RecipeCardViewer
-          steps={steps}
-          category={category}
-          leading={[
-            { key: "cover", label: "첫 화면", node: cover },
-            { key: "ingredients", label: "재료", node: ingredients },
-          ]}
-        />
+        <>
+          <RecipeCardViewer
+            steps={steps}
+            category={category}
+            leading={[
+              { key: "cover", label: "첫 화면", node: cover },
+              { key: "ingredients", label: "재료", node: ingredients },
+            ]}
+          />
+          <details className={styles.textSummary}>
+            <summary>전체 재료 · 조리 순서 한눈에 보기</summary>
+            <div className={styles.summaryBody}>
+              {ingredients}
+              <ol className={styles.summarySteps}>
+                {steps.map((step) => (
+                  <li key={step.stepNumber}>
+                    <strong>{String(step.stepNumber).padStart(2, "0")}</strong>
+                    <div>
+                      <p>{step.description}</p>
+                      {step.tip ? <p className={styles.summaryTip}>TIP: {step.tip}</p> : null}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        </>
       ) : (
         <>
           {cover}

@@ -51,3 +51,62 @@
   @include section-heading;
   margin-bottom: $space-3;
 }
+
+// 카드 보기 하단: 모바일 검색엔진과 빠른 훑어보기용 접이식 전체 텍스트 요약
+.textSummary {
+  margin-top: $space-4;
+  border: 1px solid $color-border;
+  border-radius: 10px;
+  background: $color-surface;
+
+  summary {
+    padding: $space-3 $space-4;
+    font-family: $font-family-title;
+    font-size: $font-size-xs;
+    font-weight: 700;
+    color: $color-text-sub;
+    cursor: pointer;
+    list-style: none;
+    text-align: center;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      color: $color-primary;
+    }
+  }
+}
+
+.summaryBody {
+  padding: 0 $space-4 $space-4;
+  border-top: 1px solid $color-border;
+}
+
+.summarySteps {
+  margin-top: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  li {
+    display: flex;
+    gap: $space-3;
+    font-size: $font-size-sm;
+    line-height: 1.55;
+    white-space: pre-line;
+
+    strong {
+      flex-shrink: 0;
+      font-family: $font-family-title;
+      color: $color-primary;
+    }
+  }
+}
+
+.summaryTip {
+  margin-top: $space-1;
+  color: $color-text-sub;
+  font-size: $font-size-xs;
+}

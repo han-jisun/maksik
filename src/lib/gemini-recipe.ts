@@ -186,7 +186,7 @@ export async function structureRecipeWithGemini(
     '  "cookTimeMinutes": 예상 조리 시간(분, 정수),',
     '  "difficulty": "쉬움" | "보통" | "어려움",',
     '  "servings": 인분(정수),',
-    '  "ingredients": [{ "name": "재료명", "amount": "수량(예: 2개, 1큰술)", "required": true(필수 재료) | false(선택·고명 재료) }],',
+    '  "ingredients": [{ "name": "재료명", "amount": "수량(예: 2개, 1T)", "required": true(필수 재료) | false(선택·고명 재료) }],',
     '  "cards": [{ "imageIndex": 이미지 번호(정수 또는 null), "description": "해당 카드의 간결하고 명확한 조리 설명", "tip": "요리 팁(없으면 빈 문자열)" }]',
     "}",
     "",
@@ -258,28 +258,28 @@ export async function structureRecipeWithGemini(
 
     const tags = Array.isArray(parsed.tags)
       ? Array.from(
-          new Set(
-            parsed.tags
-              .filter((t): t is string => typeof t === "string")
-              .map((t) => t.replace(/^#+/, "").trim().slice(0, 30))
-              .filter(Boolean),
-          ),
-        ).slice(0, 12)
+        new Set(
+          parsed.tags
+            .filter((t): t is string => typeof t === "string")
+            .map((t) => t.replace(/^#+/, "").trim().slice(0, 30))
+            .filter(Boolean),
+        ),
+      ).slice(0, 12)
       : [];
 
     const ingredients: Ingredient[] = Array.isArray(parsed.ingredients)
       ? parsed.ingredients
-          .filter(
-            (i): i is Record<string, unknown> =>
-              typeof i === "object" && i !== null,
-          )
-          .map((i) => ({
-            name: typeof i.name === "string" ? i.name.trim().slice(0, 100) : "",
-            amount:
-              typeof i.amount === "string" ? i.amount.trim().slice(0, 100) : "",
-            required: i.required === true,
-          }))
-          .filter((i) => i.name)
+        .filter(
+          (i): i is Record<string, unknown> =>
+            typeof i === "object" && i !== null,
+        )
+        .map((i) => ({
+          name: typeof i.name === "string" ? i.name.trim().slice(0, 100) : "",
+          amount:
+            typeof i.amount === "string" ? i.amount.trim().slice(0, 100) : "",
+          required: i.required === true,
+        }))
+        .filter((i) => i.name)
       : [];
 
     const usedImageIndices = new Set<number>();
@@ -291,9 +291,9 @@ export async function structureRecipeWithGemini(
         const c = item as Record<string, unknown>;
         const idx =
           typeof c.imageIndex === "number" &&
-          Number.isInteger(c.imageIndex) &&
-          c.imageIndex >= 0 &&
-          c.imageIndex < post.images.length
+            Number.isInteger(c.imageIndex) &&
+            c.imageIndex >= 0 &&
+            c.imageIndex < post.images.length
             ? c.imageIndex
             : null;
         if (idx !== null) usedImageIndices.add(idx);
@@ -322,15 +322,15 @@ export async function structureRecipeWithGemini(
 
     const cookTime =
       typeof parsed.cookTimeMinutes === "number" &&
-      Number.isFinite(parsed.cookTimeMinutes) &&
-      parsed.cookTimeMinutes >= 1
+        Number.isFinite(parsed.cookTimeMinutes) &&
+        parsed.cookTimeMinutes >= 1
         ? Math.min(1440, Math.round(parsed.cookTimeMinutes))
         : 15;
 
     const servings =
       typeof parsed.servings === "number" &&
-      Number.isFinite(parsed.servings) &&
-      parsed.servings >= 1
+        Number.isFinite(parsed.servings) &&
+        parsed.servings >= 1
         ? Math.min(100, Math.round(parsed.servings))
         : 2;
 

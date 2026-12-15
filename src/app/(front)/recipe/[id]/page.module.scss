@@ -200,6 +200,16 @@
   text-align: right;
 }
 
+.related {
+  margin-top: $space-10;
+  padding-top: $space-6;
+  border-top: 1px solid $color-border;
+
+  .heading {
+    margin-bottom: $space-4;
+  }
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
