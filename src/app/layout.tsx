@@ -71,6 +71,8 @@ export const viewport: Viewport = {
 };
 
 const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
+const adsenseClient =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || "ca-pub-4662195019837094";
 
 const supabaseOrigin = (() => {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -106,6 +108,11 @@ export default function RootLayout({
             <link rel="dns-prefetch" href={supabaseOrigin} />
           </>
         ) : null}
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+          crossOrigin="anonymous"
+        />
       </head>
       <body>{children}</body>
       {gaId ? <GoogleAnalytics gaId={gaId} /> : null}

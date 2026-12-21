@@ -1,11 +1,11 @@
 "use client";
 
-import Script from "next/script";
 import { useEffect } from "react";
 import styles from "./AdSenseUnit.module.scss";
 
-const CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
-const SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT;
+const CLIENT =
+  process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || "ca-pub-4662195019837094";
+const SLOT = process.env.NEXT_PUBLIC_ADSENSE_SLOT?.trim();
 
 declare global {
   interface Window {
@@ -30,13 +30,6 @@ export default function AdSenseUnit() {
 
   return (
     <div className={styles.unit}>
-      <Script
-        id="adsbygoogle-js"
-        async
-        strategy="afterInteractive"
-        crossOrigin="anonymous"
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`}
-      />
       <ins
         className="adsbygoogle"
         style={{ display: "block" }}
