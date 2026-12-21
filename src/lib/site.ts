@@ -29,8 +29,7 @@ export const SITE_URL = (
     : CANONICAL_SITE_URL
 ).replace(/\/$/, "");
 
-// TODO: 실제로 수신 가능한 문의 메일 주소로 바꿔 주세요.
-export const CONTACT_EMAIL = "contact@maksik-recipe.com";
+export const CONTACT_EMAIL = "hanjisun2020@gmail.com";
 
 export const COUPANG_DISCLOSURE =
   "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";

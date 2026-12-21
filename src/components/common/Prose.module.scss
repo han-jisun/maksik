@@ -1,0 +1,76 @@
+@use "variables" as *;
+@use "mixins" as *;
+
+.article {
+  max-width: 100%;
+  font-family: $font-family-recipe;
+  color: $color-text;
+  line-height: 1.75;
+}
+
+.eyebrow {
+  @include eyebrow;
+  margin-bottom: $space-1;
+  text-align: center;
+}
+
+.title {
+  font-size: $font-size-2xl;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: $space-6;
+  padding-bottom: $space-4;
+  border-bottom: 1px solid $color-rule;
+}
+
+.section {
+  & + .section {
+    margin-top: $space-8;
+  }
+
+  h2 {
+    font-size: $font-size-lg;
+    font-weight: 800;
+    margin-bottom: $space-3;
+    color: $color-text;
+  }
+
+  p {
+    font-size: $font-size-sm;
+    color: $color-text-sub;
+
+    & + p {
+      margin-top: $space-3;
+    }
+  }
+
+  ul {
+    margin-top: $space-3;
+    padding-left: $space-4;
+    list-style: disc;
+    font-size: $font-size-sm;
+    color: $color-text-sub;
+
+    li + li {
+      margin-top: $space-2;
+    }
+  }
+
+  a {
+    color: $color-primary;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: $color-primary-dark;
+    }
+  }
+}
+
+.meta {
+  margin-top: $space-8;
+  padding-top: $space-4;
+  border-top: 1px solid $color-border;
+  font-size: $font-size-xs;
+  color: $color-text-mute;
+}
